@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>RoomSync</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222c;
+    --border: #2e2e3a;
+    --accent: #7c6ef7;
+    --accent2: #f97068;
+    --accent3: #43d9ad;
+    --text: #f0eff8;
+    --text2: #9898b0;
+    --text3: #5a5a70;
+    --card: #1c1c26;
+    --radius: 18px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'Sora', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+  body { -webkit-tap-highlight-color: transparent; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; animation: fadeIn .25s ease; }
+  .screen.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    min-height: 100vh;
+  }
+  .auth-logo {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .auth-logo .logo-mark {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 32px; margin-bottom: 12px;
+    box-shadow: 0 8px 28px rgba(124,110,247,.4);
+  }
+  .auth-logo h1 { font-family: 'Clash Display', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .auth-logo p { color: var(--text2); font-size: 13px; margin-top: 4px; }
+
+  .auth-box {
+    width: 100%; max-width: 380px;
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+  }
+  .tab-switcher {
+    display: flex; background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 4px; margin-bottom: 24px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px; border: none; background: transparent;
+    color: var(--text2); font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 500;
+    border-radius: 8px; cursor: pointer; transition: all .2s;
+  }
+  .tab-btn.active { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(124,110,247,.4); }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; letter-spacing: .5px; text-transform: uppercase; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 12px 14px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-family: 'Sora', sans-serif; font-size: 14px;
+    outline: none; transition: border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group select option { background: var(--surface2); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    width: 100%; padding: 14px; border: none; border-radius: var(--radius-sm);
+    font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all .2s; letter-spacing: .3px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9b8ff9);
+    color: #fff; box-shadow: 0 4px 18px rgba(124,110,247,.4);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-danger { background: linear-gradient(135deg, var(--accent2), #fb9088); color: #fff; }
+  .btn-success { background: linear-gradient(135deg, var(--accent3), #2fc49a); color: #fff; }
+  .btn-outline {
+    background: transparent; border: 1.5px solid var(--border); color: var(--text2);
+  }
+  .btn-sm { padding: 9px 16px; font-size: 12px; width: auto; }
+  .error-msg { background: rgba(249,112,104,.12); border: 1px solid rgba(249,112,104,.3); color: var(--accent2); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .success-msg { background: rgba(67,217,173,.12); border: 1px solid rgba(67,217,173,.3); color: var(--accent3); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; margin-bottom: 14px; display: none; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 4px; cursor: pointer; transition: color .2s; color: var(--text3);
+    background: none; border: none; font-family: 'Sora', sans-serif;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-item .nav-label { font-size: 10px; font-weight: 500; letter-spacing: .3px; }
+
+  /* ── HEADER ── */
+  .app-header {
+    padding: 52px 20px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .app-header h2 { font-family: 'Clash Display', sans-serif; font-size: 22px; font-weight: 600; }
+  .app-header p { color: var(--text2); font-size: 13px; margin-top: 2px; }
+
+  /* ── MAIN CONTENT ── */
+  .main-content { flex: 1; overflow-y: auto; padding: 16px 16px calc(80px + env(safe-area-inset-bottom)); }
+
+  /* ── HOME SCREEN ── */
+  .greeting-card {
+    background: linear-gradient(135deg, #1e1a35, #1a2530);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 16px; position: relative; overflow: hidden;
+  }
+  .greeting-card::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(124,110,247,.25), transparent 70%);
+    border-radius: 50%;
+  }
+  .greeting-card h3 { font-family: 'Clash Display', sans-serif; font-size: 18px; margin-bottom: 4px; }
+  .greeting-card p { color: var(--text2); font-size: 13px; }
+  .stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 12px; text-align: center;
+  }
+  .stat-card .stat-num { font-family: 'Clash Display', sans-serif; font-size: 24px; font-weight: 700; }
+  .stat-card .stat-num.purple { color: var(--accent); }
+  .stat-card .stat-num.coral { color: var(--accent2); }
+  .stat-card .stat-num.teal { color: var(--accent3); }
+  .stat-card .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .section-title { font-family: 'Clash Display', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--text2); letter-spacing: .5px; text-transform: uppercase; }
+
+  /* ── FLAT CARDS ── */
+  .flat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+    position: relative; transition: transform .15s;
+  }
+  .flat-card:active { transform: scale(0.99); }
+  .flat-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .flat-card-title { font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 600; }
+  .flat-card-price {
+    background: rgba(124,110,247,.15); color: var(--accent);
+    border: 1px solid rgba(124,110,247,.2); border-radius: 20px;
+    padding: 4px 10px; font-size: 12px; font-weight: 600;
+  }
+  .flat-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tag {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    background: var(--surface2); color: var(--text2); border: 1px solid var(--border);
+  }
+  .tag.green { background: rgba(67,217,173,.12); color: var(--accent3); border-color: rgba(67,217,173,.2); }
+  .tag.coral { background: rgba(249,112,104,.12); color: var(--accent2); border-color: rgba(249,112,104,.2); }
+  .flat-card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .flat-owner { font-size: 12px; color: var(--text3); }
+  .delete-btn { background: none; border: none; color: var(--text3); font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color .2s; }
+  .delete-btn:hover { color: var(--accent2); }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--text2);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── ADD FLAT ── */
+  #add-screen .main-content { padding-top: 20px; }
+  .form-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+
+  /* ── ROOMMATE MATCH ── */
+  .match-section { margin-bottom: 20px; }
+  .slider-group { margin-bottom: 16px; }
+  .slider-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .slider-group label span { color: var(--accent); font-weight: 600; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 4px;
+    background: var(--surface2); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    box-shadow: 0 2px 8px rgba(124,110,247,.5);
+  }
+  .match-result-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; text-align: center;
+    display: none; margin-top: 16px; animation: fadeIn .3s ease;
+  }
+  .match-ring {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: conic-gradient(var(--accent) 0%, var(--accent2) var(--pct), var(--surface2) var(--pct));
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; position: relative;
+  }
+  .match-ring::after {
+    content: ''; position: absolute;
+    width: 76px; height: 76px; border-radius: 50%;
+    background: var(--card);
+  }
+  .match-pct-label {
+    position: relative; z-index: 1;
+    font-family: 'Clash Display', sans-serif; font-size: 22px; font-weight: 700;
+  }
+  .match-result-title { font-family: 'Clash Display', sans-serif; font-size: 18px; margin-bottom: 6px; }
+  .match-result-desc { color: var(--text2); font-size: 13px; line-height: 1.6; }
+
+  /* ── CHAT ── */
+  .chat-list { margin-bottom: 12px; }
+  .chat-preview {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 14px; cursor: pointer;
+    transition: background .15s;
+  }
+  .chat-preview:active { background: var(--surface2); }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0; font-weight: 700;
+    font-family: 'Clash Display', sans-serif;
+  }
+  .av-purple { background: rgba(124,110,247,.2); color: var(--accent); }
+  .av-coral  { background: rgba(249,112,104,.2); color: var(--accent2); }
+  .av-teal   { background: rgba(67,217,173,.2); color: var(--accent3); }
+  .chat-preview-info { flex: 1; min-width: 0; }
+  .chat-preview-name { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .chat-preview-last { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-preview-time { font-size: 11px; color: var(--text3); flex-shrink: 0; }
+
+  /* Chat Window */
+  #chat-window {
+    display: none; flex-direction: column;
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg); animation: fadeIn .2s ease;
+  }
+  #chat-window.open { display: flex; }
+  .chat-win-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 52px 16px 14px; background: var(--surface);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .chat-win-header .back-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; flex-shrink: 0;
+  }
+  .chat-win-name { font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 600; }
+  .chat-win-status { font-size: 11px; color: var(--accent3); }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg {
+    max-width: 78%; padding: 10px 14px; border-radius: 16px;
+    font-size: 14px; line-height: 1.5; word-break: break-word;
+  }
+  .msg.sent { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.received { background: var(--card); border: 1px solid var(--border); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg-time { font-size: 10px; margin-top: 4px; opacity: .6; text-align: right; }
+  .chat-input-bar {
+    display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  .chat-input {
+    flex: 1; background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 24px; color: var(--text); font-family: 'Sora', sans-serif;
+    font-size: 14px; padding: 10px 16px; outline: none;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .send-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 12px rgba(124,110,247,.4);
+  }
+
+  /* ── PROFILE ── */
+  .profile-hero {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; text-align: center; margin-bottom: 16px;
+  }
+  .profile-avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 700; font-family: 'Clash Display', sans-serif;
+    margin: 0 auto 12px; box-shadow: 0 8px 24px rgba(124,110,247,.3);
+  }
+  .profile-name { font-family: 'Clash Display', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .profile-email { color: var(--text2); font-size: 13px; margin-bottom: 14px; }
+  .profile-badge {
+    display: inline-block; background: rgba(67,217,173,.15); color: var(--accent3);
+    border: 1px solid rgba(67,217,173,.25); border-radius: 20px;
+    padding: 4px 12px; font-size: 12px; font-weight: 500;
+  }
+  .info-list { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
+  .info-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+  }
+  .info-item:last-child { border-bottom: none; }
+  .info-item .info-lbl { font-size: 13px; color: var(--text2); }
+  .info-item .info-val { font-size: 13px; font-weight: 500; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 10px 20px; font-size: 13px;
+    box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+    transition: all .3s; white-space: nowrap; z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── CHIP SELECTORS ── */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .chip {
+    padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    background: var(--surface2); color: var(--text2); border: 1.5px solid var(--border);
+    cursor: pointer; transition: all .15s; user-select: none;
+  }
+  .chip.selected { background: rgba(124,110,247,.2); color: var(--accent); border-color: var(--accent); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── SEARCH BAR ── */
+  .search-bar {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 24px; padding: 10px 16px 10px 40px;
+    font-family: 'Sora', sans-serif; font-size: 14px; color: var(--text);
+    width: 100%; outline: none; position: relative;
+    transition: border-color .2s;
+  }
+  .search-bar:focus { border-color: var(--accent); }
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-wrap::before { content: '🔍'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; pointer-events: none; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Quick action */
+  .quick-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+  .quick-btn {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 10px; text-align: center;
+    cursor: pointer; transition: all .15s; text-decoration: none;
+  }
+  .quick-btn:active { transform: scale(0.97); }
+  .quick-btn .q-icon { font-size: 22px; margin-bottom: 6px; }
+  .quick-btn .q-lbl { font-size: 11px; font-weight: 500; color: var(--text2); }
+
+  /* Badge */
+  .badge {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent2); margin-left: 4px; vertical-align: middle;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 300; display: none; align-items: flex-end;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn .2s ease; }
+  .modal-sheet {
+    width: 100%; background: var(--surface); border-top-left-radius: 24px;
+    border-top-right-radius: 24px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border); animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 4px; margin: 0 auto 16px; }
+  .modal-title { font-family: 'Clash Display', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+
+</style>
+</head>
+<body>
+
+<!-- ════════ AUTH SCREEN ════════ -->
+<div id="auth-screen" class="screen">
+  <div class="auth-logo">
+    <div class="logo-mark">🏠</div>
+    <h1>RoomSync</h1>
+    <p>Find your perfect roommate &amp; flat</p>
+  </div>
+  <div class="auth-box">
+    <div class="tab-switcher">
+      <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+    <div id="auth-error" class="error-msg"></div>
+    <div id="auth-success" class="success-msg"></div>
+
+    <!-- Login Form -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">Login →</button>
+    </div>
+
+    <!-- Signup Form -->
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="signup-name" placeholder="Karan Patel"/>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="signup-pass" placeholder="Min 6 characters" autocomplete="new-password"/>
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" id="signup-city" placeholder="Pune"/>
+      </div>
+      <button class="btn btn-primary" onclick="doSignup()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ HOME SCREEN ════════ -->
+<div id="home-screen" class="screen">
+  <div class="app-header">
+    <h2>Hey, <span id="home-username">there</span> 👋</h2>
+    <p id="home-date"></p>
+  </div>
+  <div class="main-content">
+    <div class="greeting-card">
+      <h3>Find your perfect flat 🏡</h3>
+      <p>Browse listings and connect with roommates in your city.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num purple" id="stat-flats">0</div>
+        <div class="stat-lbl">Flats</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num coral" id="stat-users">0</div>
+        <div class="stat-lbl">Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num teal">94%</div>
+        <div class="stat-lbl">Matched</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <div class="quick-btn" onclick="showScreen('add-screen')">
+        <div class="q-icon">➕</div>
+        <div class="q-lbl">Add Flat</div>
+      </div>
+      <div class="quick-btn" onclick="showScreen('match-screen')">
+        <div class="q-icon">💫</div>
+        <div class="q-lbl">Match</div>
+      </div>
+      <div class="quick-btn" onclick="showScreen('chat-screen')">
+        <div class="q-icon">💬</div>
+        <div class="q-lbl">Chat</div>
+      </div>
+      <div class="quick-btn" onclick="showScreen('profile-screen')">
+        <div class="q-icon">👤</div>
+        <div class="q-lbl">Profile</div>
+      </div>
+    </div>
+    <div class="section-title">Recent Listings</div>
+    <div id="home-flats-list"></div>
+  </div>
+</div>
+
+<!-- ════════ FLATS SCREEN ════════ -->
+<div id="flats-screen" class="screen">
+  <div class="app-header">
+    <h2>Flat Listings 🏢</h2>
+    <p>Find your next home</p>
+  </div>
+  <div class="main-content">
+    <div class="search-wrap">
+      <input class="search-bar" id="flat-search" placeholder="Search by location, type..." oninput="renderFlats()"/>
+    </div>
+    <div id="flats-list"></div>
+  </div>
+</div>
+
+<!-- ════════ ADD FLAT SCREEN ════════ -->
+<div id="add-screen" class="screen">
+  <div class="app-header">
+    <h2>Post a Flat ✨</h2>
+    <p>Share your listing</p>
+  </div>
+  <div class="main-content">
+    <div class="form-card">
+      <div id="add-error" class="error-msg"></div>
+      <div id="add-success" class="success-msg"></div>
+      <div class="form-group">
+        <label>Location / Area</label>
+        <input type="text" id="flat-location" placeholder="e.g. Koregaon Park, Pune"/>
+      </div>
+      <div class="form-group">
+        <label>Monthly Rent (₹)</label>
+        <input type="number" id="flat-rent" placeholder="12000"/>
+      </div>
+      <div class="form-group">
+        <label>Flat Type</label>
+        <select id="flat-type">
+          <option value="">Select type</option>
+          <option>1 BHK</option>
+          <option>2 BHK</option>
+          <option>3 BHK</option>
+          <option>Studio</option>
+          <option>PG / Room</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Available For</label>
+        <select id="flat-for">
+          <option value="">Select preference</option>
+          <option>Any</option>
+          <option>Males Only</option>
+          <option>Females Only</option>
+          <option>Couple Friendly</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amenities</label>
+        <div class="chip-group" id="amenities-chips">
+          <div class="chip" onclick="toggleChip(this)">WiFi</div>
+          <div class="chip" onclick="toggleChip(this)">AC</div>
+          <div class="chip" onclick="toggleChip(this)">Parking</div>
+          <div class="chip" onclick="toggleChip(this)">Gym</div>
+          <div class="chip" onclick="toggleChip(this)">Furnished</div>
+          <div class="chip" onclick="toggleChip(this)">Laundry</div>
+          <div class="chip" onclick="toggleChip(this)">Security</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="flat-desc" placeholder="Tell potential roommates about this flat..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addFlat()">Post Flat 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MATCH SCREEN ════════ -->
+<div id="match-screen" class="screen">
+  <div class="app-header">
+    <h2>Roommate Match 💫</h2>
+    <p>Find your vibe match</p>
+  </div>
+  <div class="main-content">
+    <div class="form-card" style="margin-bottom:16px">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6">Set your preferences and we'll calculate your compatibility score with potential roommates.</p>
+
+      <div class="slider-group">
+        <label>Budget (₹/mo) <span id="budget-val">15,000</span></label>
+        <input type="range" id="pref-budget" min="5000" max="50000" step="1000" value="15000" oninput="document.getElementById('budget-val').textContent=Number(this.value).toLocaleString('en-IN')"/>
+      </div>
+      <div class="slider-group">
+        <label>Cleanliness <span id="clean-val">7/10</span></label>
+        <input type="range" id="pref-clean" min="1" max="10" value="7" oninput="document.getElementById('clean-val').textContent=this.value+'/10'"/>
+      </div>
+      <div class="slider-group">
+        <label>Sleep Schedule <span id="sleep-val">11 PM</span></label>
+        <input type="range" id="pref-sleep" min="20" max="30" value="23" oninput="updateSleep(this.value)"/>
+      </div>
+
+      <div class="form-group" style="margin-top:16px">
+        <label>Lifestyle</label>
+        <div class="chip-group">
+          <div class="chip" onclick="toggleChip(this)" id="chip-veg">Vegetarian</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-nosm">Non-Smoker</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-noal">No Alcohol</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-pet">Pet-Friendly</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-work">Work-from-Home</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Looking For</label>
+        <div class="chip-group">
+          <div class="chip selected" onclick="toggleChip(this)" id="chip-any">Any</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-male">Male</div>
+          <div class="chip" onclick="toggleChip(this)" id="chip-female">Female</div>
+        </div>
+      </div>
+      <button class="btn btn-success" style="margin-top:8px" onclick="computeMatch()">Find My Match ✨</button>
+    </div>
+
+    <div id="match-result-card" class="match-result-card">
+      <div class="match-ring" id="match-ring">
+        <div class="match-pct-label" id="match-pct">0%</div>
+      </div>
+      <div class="match-result-title" id="match-title">Great Match!</div>
+      <div class="match-result-desc" id="match-desc">You have a lot in common!</div>
+      <div class="divider"></div>
+      <div id="match-candidates"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ CHAT SCREEN ════════ -->
+<div id="chat-screen" class="screen">
+  <div class="app-header">
+    <h2>Messages 💬</h2>
+    <p>Chat with roommates</p>
+  </div>
+  <div class="main-content">
+    <div class="chat-list" id="chat-list"></div>
+  </div>
+</div>
+
+<!-- ════════ PROFILE SCREEN ════════ -->
+<div id="profile-screen" class="screen">
+  <div class="app-header">
+    <h2>My Profile 👤</h2>
+    <p>Your account details</p>
+  </div>
+  <div class="main-content">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profile-avatar">K</div>
+      <div class="profile-name" id="profile-name">—</div>
+      <div class="profile-email" id="profile-email">—</div>
+      <div class="profile-badge">✓ Verified Member</div>
+    </div>
+    <div class="info-list" id="profile-info-list"></div>
+    <div class="divider"></div>
+    <div class="form-card" style="margin-bottom:16px">
+      <div class="section-title" style="margin-bottom:12px">My Listings</div>
+      <div id="my-listings"></div>
+    </div>
+    <button class="btn btn-danger" onclick="doLogout()">Logout →</button>
+  </div>
+</div>
+
+<!-- ════════ BOTTOM NAV ════════ -->
+<nav class="bottom-nav" id="bottom-nav" style="display:none">
+  <button class="nav-item active" data-screen="home-screen" onclick="showScreen('home-screen')">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">Home</div>
+  </button>
+  <button class="nav-item" data-screen="flats-screen" onclick="showScreen('flats-screen')">
+    <div class="nav-icon">🏢</div>
+    <div class="nav-label">Flats</div>
+  </button>
+  <button class="nav-item" data-screen="add-screen" onclick="showScreen('add-screen')">
+    <div class="nav-icon">➕</div>
+    <div class="nav-label">Post</div>
+  </button>
+  <button class="nav-item" data-screen="match-screen" onclick="showScreen('match-screen')">
+    <div class="nav-icon">💫</div>
+    <div class="nav-label">Match</div>
+  </button>
+  <button class="nav-item" data-screen="chat-screen" onclick="showScreen('chat-screen')">
+    <div class="nav-icon">💬</div>
+    <div class="nav-label">Chat</div>
+  </button>
+  <button class="nav-item" data-screen="profile-screen" onclick="showScreen('profile-screen')">
+    <div class="nav-icon">👤</div>
+    <div class="nav-label">Me</div>
+  </button>
+</nav>
+
+<!-- ════════ CHAT WINDOW ════════ -->
+<div id="chat-window">
+  <div class="chat-win-header">
+    <div class="back-btn" onclick="closeChat()">←</div>
+    <div class="avatar av-purple" id="cw-avatar">A</div>
+    <div>
+      <div class="chat-win-name" id="cw-name">Name</div>
+      <div class="chat-win-status">● Online</div>
+    </div>
+  </div>
+  <div class="chat-messages" id="cw-messages"></div>
+  <div class="chat-input-bar">
+    <input class="chat-input" id="cw-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMessage()"/>
+    <button class="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<!-- ════════ TOAST ════════ -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA HELPERS
+// ══════════════════════════════════════════
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+// ── Sample seed data
+function seedData() {
+  if (!DB.get('rs_seeded')) {
+    const users = [
+      { id: 'u1', name: 'Arjun Mehta',   email: 'arjun@demo.com',  pass: 'demo123', city: 'Pune',   joined: '2025-01' },
+      { id: 'u2', name: 'Priya Sharma',  email: 'priya@demo.com',  pass: 'demo123', city: 'Pune',   joined: '2025-02' },
+      { id: 'u3', name: 'Rohan Verma',   email: 'rohan@demo.com',  pass: 'demo123', city: 'Mumbai', joined: '2025-03' },
+    ];
+    const flats = [
+      { id: 'f1', owner:'u1', ownerName:'Arjun Mehta',   location:'Koregaon Park, Pune',    rent:14000, type:'2 BHK',   for:'Any',          amenities:['WiFi','AC','Furnished'], desc:'Spacious 2BHK in prime location. Fully furnished, great for professionals.', posted: Date.now()-8.64e7*3 },
+      { id: 'f2', owner:'u2', ownerName:'Priya Sharma',  location:'Baner, Pune',             rent:9500,  type:'1 BHK',   for:'Females Only', amenities:['WiFi','Laundry','Security'], desc:'Cozy 1BHK, ladies only, close to IT parks.',   posted: Date.now()-8.64e7*1 },
+      { id: 'f3', owner:'u3', ownerName:'Rohan Verma',   location:'Andheri West, Mumbai',    rent:22000, type:'3 BHK',   for:'Any',          amenities:['WiFi','AC','Gym','Parking'], desc:'Luxurious 3BHK with sea view. Ideal for group of 3.',  posted: Date.now()-8.64e7*0.5 },
+      { id: 'f4', owner:'u1', ownerName:'Arjun Mehta',   location:'Kharadi, Pune',           rent:7500,  type:'PG / Room', for:'Males Only', amenities:['WiFi','Security'],          desc:'Affordable PG near EON IT Park.', posted: Date.now()-8.64e7*5 },
+    ];
+    const chats = {
+      'u1': [
+        { from:'u1', text:'Hey! Is your flat still available?',           time: Date.now()-3600*1000*2 },
+        { from:'me', text:'Yes it is! When do you want to visit?',        time: Date.now()-3600*1000*1 },
+        { from:'u1', text:'This weekend works for me.',                   time: Date.now()-3600*1000*0.5 },
+      ],
+      'u2': [
+        { from:'u2', text:'Hi, saw your listing on RoomSync!',            time: Date.now()-3600*1000*5 },
+        { from:'me', text:'Hello! What would you like to know?',          time: Date.now()-3600*1000*4 },
+      ],
+      'u3': [
+        { from:'u3', text:'Looking for a 3rd flatmate for my place 👋',   time: Date.now()-3600*1000*20 },
+      ],
+    };
+    DB.set('rs_users', users);
+    DB.set('rs_flats', flats);
+    DB.set('rs_chats', chats);
+    DB.set('rs_seeded', true);
+  }
+}
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+let currentUser = null;
+
+function switchTab(tab) {
+  document.getElementById('login-form').style.display   = tab === 'login'  ? '' : 'none';
+  document.getElementById('signup-form').style.display  = tab === 'signup' ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (i===0 && tab==='login') || (i===1 && tab==='signup')));
+  clearAuthMsgs();
+}
+
+function clearAuthMsgs() {
+  ['auth-error','auth-success'].forEach(id => { const el = document.getElementById(id); el.style.display='none'; el.textContent=''; });
+}
+function showAuthError(msg)   { const el=document.getElementById('auth-error');   el.textContent=msg; el.style.display='block'; }
+function showAuthSuccess(msg) { const el=document.getElementById('auth-success'); el.textContent=msg; el.style.display='block'; }
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  clearAuthMsgs();
+  if (!email || !pass) return showAuthError('Please fill in all fields.');
+  const users = DB.get('rs_users') || [];
+  const user  = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.pass === pass);
+  if (!user) return showAuthError('Invalid email or password.');
+  DB.set('rs_session', user.id);
+  currentUser = user;
+  enterApp();
+}
+
+function doSignup() {
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass  = document.getElementById('signup-pass').value;
+  const city  = document.getElementById('signup-city').value.trim();
+  clearAuthMsgs();
+  if (!name || !email || !pass || !city) return showAuthError('Please fill in all fields.');
+  if (pass.length < 6) return showAuthError('Password must be at least 6 characters.');
+  if (!/^[^@]+@[^@]+\.[^@]+$/.test(email)) return showAuthError('Please enter a valid email.');
+  const users = DB.get('rs_users') || [];
+  if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) return showAuthError('Email already registered.');
+  const newUser = { id: 'u' + Date.now(), name, email, pass, city, joined: new Date().toISOString().slice(0,7) };
+  users.push(newUser);
+  DB.set('rs_users', users);
+  showAuthSuccess('Account created! You can now log in.');
+  setTimeout(() => switchTab('login'), 1200);
+}
+
+function doLogout() {
+  DB.set('rs_session', null);
+  currentUser = null;
+  document.getElementById('bottom-nav').style.display = 'none';
+  showScreen('auth-screen', true);
+  toast('Logged out successfully');
+}
+
+function enterApp() {
+  document.getElementById('bottom-nav').style.display = 'flex';
+  updateHomeScreen();
+  renderFlats();
+  renderProfile();
+  renderChats();
+  showScreen('home-screen', true);
+}
+
+// ══════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════
+const APP_SCREENS = ['home-screen','flats-screen','add-screen','match-screen','chat-screen','profile-screen'];
+
+function showScreen(id, skipNav) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+  if (!skipNav) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.screen === id));
+  }
+  if (id === 'home-screen')    updateHomeScreen();
+  if (id === 'flats-screen')   renderFlats();
+  if (id === 'profile-screen') renderProfile();
+  if (id === 'chat-screen')    renderChats();
+}
+
+// ══════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════
+function updateHomeScreen() {
+  if (!currentUser) return;
+  document.getElementById('home-username').textContent = currentUser.name.split(' ')[0];
+  const now = new Date();
+  document.getElementById('home-date').textContent = now.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+  const flats = DB.get('rs_flats') || [];
+  const users = DB.get('rs_users') || [];
+  document.getElementById('stat-flats').textContent = flats.length;
+  document.getElementById('stat-users').textContent = users.length;
+  const recent = [...flats].sort((a,b) => b.posted - a.posted).slice(0,3);
+  document.getElementById('home-flats-list').innerHTML = recent.length ? recent.map(flatCardHTML).join('') : emptyState('No listings yet. Be the first!');
+}
+
+// ══════════════════════════════════════════
+//  FLATS
+// ══════════════════════════════════════════
+function flatCardHTML(f) {
+  const amenityTags = (f.amenities||[]).slice(0,3).map(a => `<span class="tag green">${a}</span>`).join('');
+  const forTag = f.for && f.for !== 'Any' ? `<span class="tag coral">${f.for}</span>` : '';
+  const isOwn = currentUser && f.owner === currentUser.id;
+  return `
+  <div class="flat-card">
+    <div class="flat-card-header">
+      <div class="flat-card-title">📍 ${f.location}</div>
+      <div class="flat-card-price">₹${Number(f.rent).toLocaleString('en-IN')}/mo</div>
+    </div>
+    <div class="flat-tags">
+      <span class="tag">${f.type}</span>
+      ${forTag}
+      ${amenityTags}
+    </div>
+    ${f.desc ? `<p style="font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5">${f.desc}</p>` : ''}
+    <div class="flat-card-footer">
+      <span class="flat-owner">Posted by ${f.ownerName} · ${timeAgo(f.posted)}</span>
+      ${isOwn ? `<button class="delete-btn" onclick="deleteFlat('${f.id}')">🗑</button>` : `<button class="btn btn-sm btn-outline" onclick="openChat('${f.owner}')">Chat</button>`}
+    </div>
+  </div>`;
+}
+
+function renderFlats() {
+  const q = (document.getElementById('flat-search')?.value || '').toLowerCase();
+  let flats = DB.get('rs_flats') || [];
+  if (q) flats = flats.filter(f => (f.location+f.type+f.for).toLowerCase().includes(q));
+  flats.sort((a,b) => b.posted - a.posted);
+  document.getElementById('flats-list').innerHTML = flats.length ? flats.map(flatCardHTML).join('') : emptyState('No flats found. Try a different search.');
+}
+
+function addFlat() {
+  const location = document.getElementById('flat-location').value.trim();
+  const rent     = document.getElementById('flat-rent').value.trim();
+  const type     = document.getElementById('flat-type').value;
+  const forPref  = document.getElementById('flat-for').value;
+  const desc     = document.getElementById('flat-desc').value.trim();
+  clearFormMsgs('add');
+  if (!location || !rent || !type || !forPref) return showFormError('add', 'Please fill in all required fields.');
+  const amenities = [...document.querySelectorAll('#amenities-chips .chip.selected')].map(c => c.textContent);
+  const flats = DB.get('rs_flats') || [];
+  flats.push({ id:'f'+Date.now(), owner:currentUser.id, ownerName:currentUser.name, location, rent:Number(rent), type, for:forPref, amenities, desc, posted:Date.now() });
+  DB.set('rs_flats', flats);
+  showFormSuccess('add', 'Flat listed successfully! 🎉');
+  ['flat-location','flat-rent','flat-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('flat-type').value = '';
+  document.getElementById('flat-for').value = '';
+  document.querySelectorAll('#amenities-chips .chip').forEach(c => c.classList.remove('selected'));
+  toast('Flat posted!');
+}
+
+function deleteFlat(id) {
+  let flats = DB.get('rs_flats') || [];
+  flats = flats.filter(f => f.id !== id);
+  DB.set('rs_flats', flats);
+  renderFlats(); updateHomeScreen(); renderProfile();
+  toast('Listing removed');
+}
+
+// ══════════════════════════════════════════
+//  ROOMMATE MATCH
+// ══════════════════════════════════════════
+function updateSleep(val) {
+  const h = parseInt(val);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const disp   = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+  document.getElementById('sleep-val').textContent = disp + ' ' + suffix;
+}
+
+function computeMatch() {
+  const budget    = parseInt(document.getElementById('pref-budget').value);
+  const clean     = parseInt(document.getElementById('pref-clean').value);
+  const sleep     = parseInt(document.getElementById('pref-sleep').value);
+  const lifestyle = [...document.querySelectorAll('#match-screen .chip.selected')].map(c => c.textContent);
+
+  // Simulate scoring against sample profiles
+  const profiles = [
+    { name:'Arjun M.',  budget:15000, clean:8, sleep:23, lifestyle:['Non-Smoker','Vegetarian'],            color:'av-purple' },
+    { name:'Priya S.',  budget:10000, clean:9, sleep:22, lifestyle:['Non-Smoker','No Alcohol'],            color:'av-coral' },
+    { name:'Rohan V.',  budget:25000, clean:6, sleep:24, lifestyle:['Pet-Friendly','Work-from-Home'],      color:'av-teal' },
+    { name:'Sneha K.',  budget:13000, clean:7, sleep:23, lifestyle:['Vegetarian','Non-Smoker','No Alcohol'], color:'av-purple' },
+  ];
+
+  let topScore = 0, topProfile = null;
+  const scored = profiles.map(p => {
+    const budgetScore   = Math.max(0, 100 - Math.abs(budget - p.budget) / 500);
+    const cleanScore    = Math.max(0, 100 - Math.abs(clean  - p.clean)  * 10);
+    const sleepScore    = Math.max(0, 100 - Math.abs(sleep  - p.sleep)  * 15);
+    const lifestyleScore= lifestyle.length === 0 ? 70 : (lifestyle.filter(l => p.lifestyle.includes(l)).length / Math.max(lifestyle.length, 1)) * 100;
+    const total = Math.round((budgetScore*.3 + cleanScore*.25 + sleepScore*.25 + lifestyleScore*.2));
+    const score = Math.min(98, Math.max(25, total));
+    if (score > topScore) { topScore = score; topProfile = p; }
+    return { ...p, score };
+  }).sort((a,b) => b.score - a.score);
+
+  // Update ring
+  const ring = document.getElementById('match-ring');
+  ring.style.setProperty('--pct', topScore + '%');
+  document.getElementById('match-pct').textContent = topScore + '%';
+
+  let title, desc;
+  if (topScore >= 80)      { title='🌟 Excellent Match!';  desc='You share very similar lifestyles and preferences. Highly recommended!' }
+  else if (topScore >= 60) { title='✅ Good Match';         desc='You have quite a bit in common. Worth reaching out!' }
+  else if (topScore >= 40) { title='🤔 Moderate Match';    desc='Some differences, but you could make it work with communication.' }
+  else                     { title='😅 Low Compatibility'; desc='Significant lifestyle differences. Keep browsing!' }
+
+  document.getElementById('match-title').textContent = title;
+  document.getElementById('match-desc').textContent  = desc;
+
+  const cHTML = scored.slice(0,3).map(p => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar ${p.color}" style="width:36px;height:36px;font-size:14px">${p.name[0]}</div>
+        <div style="font-size:14px;font-weight:500">${p.name}</div>
+      </div>
+      <div style="font-weight:700;color:var(--accent3)">${p.score}%</div>
+    </div>`).join('');
+  document.getElementById('match-candidates').innerHTML = `<div class="section-title" style="margin-bottom:8px">Top Matches</div>${cHTML}`;
+  document.getElementById('match-result-card').style.display = 'block';
+  document.getElementById('match-result-card').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ══════════════════════════════════════════
+//  CHAT
+// ══════════════════════════════════════════
+let activeChatId = null;
+
+const CONTACT_META = {
+  u1: { name:'Arjun Mehta',  avatar:'av-purple', initial:'A' },
+  u2: { name:'Priya Sharma', avatar:'av-coral',  initial:'P' },
+  u3: { name:'Rohan Verma',  avatar:'av-teal',   initial:'R' },
+};
+
+function renderChats() {
+  const chats   = DB.get('rs_chats') || {};
+  const users   = DB.get('rs_users') || [];
+  const contacts = Object.keys(chats);
+  let html = '';
+  if (!contacts.length) { html = emptyState('No conversations yet. Browse flats and start chatting!'); }
+  else {
+    contacts.forEach(uid => {
+      const msgs = chats[uid];
+      const last = msgs[msgs.length - 1];
+      const user = users.find(u => u.id === uid);
+      const meta = CONTACT_META[uid] || { name: user ? user.name : 'User', avatar:'av-purple', initial: (user?.name||'U')[0] };
+      const preview = last ? (last.from === 'me' ? 'You: ' : '') + last.text : 'No messages';
+      html += `
+      <div class="chat-preview" onclick="openChat('${uid}')">
+        <div class="avatar ${meta.avatar}">${meta.initial}</div>
+        <div class="chat-preview-info">
+          <div class="chat-preview-name">${meta.name}</div>
+          <div class="chat-preview-last">${preview}</div>
+        </div>
+        <div class="chat-preview-time">${last ? timeAgo(last.time) : ''}</div>
+      </div>`;
+    });
+  }
+  document.getElementById('chat-list').innerHTML = html;
+}
+
+function openChat(uid) {
+  // Auto-create chat thread if none
+  const chats = DB.get('rs_chats') || {};
+  if (!chats[uid]) {
+    const users = DB.get('rs_users') || [];
+    const user  = users.find(u => u.id === uid);
+    const name  = user ? user.name.split(' ')[0] : 'them';
+    chats[uid] = [{ from: uid, text: `Hi! I saw your listing on RoomSync 👋`, time: Date.now() }];
+    DB.set('rs_chats', chats);
+  }
+  activeChatId = uid;
+  const meta = CONTACT_META[uid] || { name:'User', avatar:'av-purple', initial:'U' };
+  document.getElementById('cw-name').textContent = meta.name;
+  document.getElementById('cw-avatar').className = `avatar ${meta.avatar}`;
+  document.getElementById('cw-avatar').textContent = meta.initial;
+  renderChatMessages(uid);
+  document.getElementById('chat-window').classList.add('open');
+}
+
+function closeChat() {
+  document.getElementById('chat-window').classList.remove('open');
+  activeChatId = null;
+  renderChats();
+}
+
+function renderChatMessages(uid) {
+  const chats = DB.get('rs_chats') || {};
+  const msgs  = chats[uid] || [];
+  const el    = document.getElementById('cw-messages');
+  el.innerHTML = msgs.map(m => `
+    <div>
+      <div class="msg ${m.from === 'me' ? 'sent' : 'received'}">${escHtml(m.text)}
+        <div class="msg-time">${formatTime(m.time)}</div>
+      </div>
+    </div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendMessage() {
+  if (!activeChatId) return;
+  const input = document.getElementById('cw-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  const chats = DB.get('rs_chats') || {};
+  if (!chats[activeChatId]) chats[activeChatId] = [];
+  chats[activeChatId].push({ from:'me', text, time: Date.now() });
+  DB.set('rs_chats', chats);
+  input.value = '';
+  renderChatMessages(activeChatId);
+  // Auto-reply after 1–2s
+  const replies = [
+    'Sounds good! 😊', 'Sure, let me check.', 'That works for me!',
+    'When are you free to visit?', 'Great, I\'ll get back to you shortly.',
+    'Thanks for reaching out! 🙏', 'Okay, noted!', 'Can you share more details?'
+  ];
+  setTimeout(() => {
+    const chats2 = DB.get('rs_chats') || {};
+    chats2[activeChatId].push({ from: activeChatId, text: replies[Math.floor(Math.random()*replies.length)], time: Date.now() });
+    DB.set('rs_chats', chats2);
+    if (activeChatId) renderChatMessages(activeChatId);
+  }, 800 + Math.random() * 600);
+}
+
+// ══════════════════════════════════════════
+//  PROFILE
+// ══════════════════════════════════════════
+function renderProfile() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('profile-avatar').textContent = initials;
+  document.getElementById('profile-name').textContent   = currentUser.name;
+  document.getElementById('profile-email').textContent  = currentUser.email;
+  const flats    = (DB.get('rs_flats') || []).filter(f => f.owner === currentUser.id);
+  document.getElementById('profile-info-list').innerHTML = `
+    <div class="info-item"><span class="info-lbl">City</span><span class="info-val">${currentUser.city}</span></div>
+    <div class="info-item"><span class="info-lbl">Member Since</span><span class="info-val">${currentUser.joined || 'N/A'}</span></div>
+    <div class="info-item"><span class="info-lbl">Email</span><span class="info-val">${currentUser.email}</span></div>
+    <div class="info-item"><span class="info-lbl">Listings</span><span class="info-val">${flats.length} flat${flats.length !== 1 ? 's' : ''}</span></div>`;
+  document.getElementById('my-listings').innerHTML = flats.length
+    ? flats.map(flatCardHTML).join('')
+    : `<p style="font-size:13px;color:var(--text2)">You haven't posted any listings yet.</p>`;
+}
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function toggleChip(el) { el.classList.toggle('selected'); }
+
+function clearFormMsgs(prefix) {
+  [`${prefix}-error`,`${prefix}-success`].forEach(id => { const el=document.getElementById(id); if(el){el.style.display='none';el.textContent='';} });
+}
+function showFormError(prefix, msg)   { const el=document.getElementById(`${prefix}-error`);   if(el){el.textContent=msg;el.style.display='block';} }
+function showFormSuccess(prefix, msg) { const el=document.getElementById(`${prefix}-success`); if(el){el.textContent=msg;el.style.display='block';} }
+
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="empty-icon">🏘</div><p>${msg}</p></div>`;
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff/60000), hrs = Math.floor(diff/3600000), days = Math.floor(diff/86400000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return mins + 'm ago';
+  if (hrs < 24) return hrs + 'h ago';
+  return days + 'd ago';
+}
+
+function formatTime(ts) {
+  return new Date(ts).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+(function init() {
+  seedData();
+  const sid = DB.get('rs_session');
+  if (sid) {
+    const users = DB.get('rs_users') || [];
+    const user  = users.find(u => u.id === sid);
+    if (user) {
+      currentUser = user;
+      enterApp();
+      return;
+    }
+  }
+  showScreen('auth-screen', true);
+})();
+</script>
+</body>
+</html>
